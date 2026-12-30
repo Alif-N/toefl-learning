@@ -1,0 +1,195 @@
+[
+  {
+    "id": "session-2026-12-10-001",
+    "date": "2026-12-10T09:15:00.000Z",
+    "mode": "full",
+    "rawScores": {
+      "listening": 10,
+      "structure": 12,
+      "reading": 7
+    },
+    "totalQuestions": {
+      "listening": 16,
+      "structure": 20,
+      "reading": 12
+    },
+    "scaledScores": {
+      "listening": 48,
+      "structure": 47,
+      "reading": 46
+    },
+    "totalScore": 470,
+    "durationSeconds": 2480,
+    "userAnswers": {
+      "L-A-01": "B",
+      "L-A-02": "A",
+      "L-A-03": "C",
+      "S-A-01": "B",
+      "S-A-02": "C",
+      "R-P1-01": "B"
+    }
+  },
+  {
+    "id": "session-2026-12-18-002",
+    "date": "2026-12-18T14:30:00.000Z",
+    "mode": "full",
+    "rawScores": {
+      "listening": 12,
+      "structure": 15,
+      "reading": 9
+    },
+    "totalQuestions": {
+      "listening": 16,
+      "structure": 20,
+      "reading": 12
+    },
+    "scaledScores": {
+      "listening": 54,
+      "structure": 53,
+      "reading": 53
+    },
+    "totalScore": 533,
+    "durationSeconds": 2295,
+    "userAnswers": {
+      "L-A-01": "B",
+      "L-A-02": "C",
+      "L-A-03": "C",
+      "S-A-01": "B",
+      "S-A-02": "A",
+      "R-P1-01": "B"
+    }
+  },
+  {
+    "id": "session-2026-12-26-003",
+    "date": "2026-12-26T19:05:00.000Z",
+    "mode": "full",
+    "rawScores": {
+      "listening": 14,
+      "structure": 17,
+      "reading": 10
+    },
+    "totalQuestions": {
+      "listening": 16,
+      "structure": 20,
+      "reading": 12
+    },
+    "scaledScores": {
+      "listening": 60,
+      "structure": 58,
+      "reading": 57
+    },
+    "totalScore": 583,
+    "durationSeconds": 2110,
+    "userAnswers": {
+      "L-A-01": "B",
+      "L-A-02": "C",
+      "L-A-03": "C",
+      "S-A-01": "B",
+      "S-A-02": "A",
+      "R-P1-01": "B"
+    }
+  },
+  {
+    "id": "session-1798596018490",
+    "date": "2026-12-30T02:00:18.490Z",
+    "mode": "full",
+    "rawScores": {
+      "listening": 5,
+      "structure": 0,
+      "reading": 0
+    },
+    "totalQuestions": {
+      "listening": 16,
+      "structure": 20,
+      "reading": 12
+    },
+    "scaledScores": {
+      "listening": 39,
+      "structure": 31,
+      "reading": 31
+    },
+    "totalScore": 337,
+    "durationSeconds": 888,
+    "userAnswers": {
+      "L-A-01": "A",
+      "L-A-02": "C",
+      "L-A-03": "C",
+      "L-A-04": "C",
+      "L-A-05": "B",
+      "L-A-06": "B",
+      "L-A-07": "B",
+      "L-A-08": "A",
+      "L-B-01": "D",
+      "L-B-02": "D",
+      "L-B-03": "D",
+      "L-B-04": "D",
+      "L-C-01": "D",
+      "L-C-02": "D",
+      "L-C-03": "D",
+      "L-C-04": "D"
+    }
+  },
+  {
+    "id": "session-1798598184576",
+    "date": "2026-12-30T02:36:24.576Z",
+    "mode": "listening",
+    "rawScores": {
+      "listening": 13,
+      "structure": 0,
+      "reading": 0
+    },
+    "totalQuestions": {
+      "listening": 16,
+      "structure": 20,
+      "reading": 12
+    },
+    "scaledScores": {
+      "listening": 57,
+      "structure": 31,
+      "reading": 31
+    },
+    "totalScore": 397,
+    "durationSeconds": 365,
+    "userAnswers": {
+      "L-A-01": "B",
+      "L-A-02": "C",
+      "L-A-03": "C",
+      "L-A-04": "C",
+      "L-A-05": "B",
+      "L-A-06": "C",
+      "L-A-07": "B",
+      "L-A-08": "A",
+      "L-B-01": "B",
+      "L-B-02": "A",
+      "L-B-03": "C",
+      "L-B-04": "A",
+      "L-C-01": "B",
+      "L-C-02": "B",
+      "L-C-03": "C",
+      "L-C-04": "B"
+    }
+  },
+  {
+    "id": "session-1798601026484",
+    "date": "2026-12-30T03:23:46.484Z",
+    "mode": "full",
+    "rawScores": {
+      "listening": 0,
+      "structure": 0,
+      "reading": 0
+    },
+    "totalQuestions": {
+      "listening": 47,
+      "structure": 40,
+      "reading": 50
+    },
+    "scaledScores": {
+      "listening": 31,
+      "structure": 31,
+      "reading": 31
+    },
+    "totalScore": 310,
+    "durationSeconds": 3,
+    "userAnswers": {}
+  }
+]
