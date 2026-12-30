@@ -37,17 +37,22 @@ export function ReviewClient({ session, bank }: ReviewClientProps) {
   }, [bank.questions]);
 
   const relevantQuestions = useMemo(() => {
-    const byMode =
-      session.mode === "full"
-        ? bank.questions
-        : bank.questions.filter((q) => q.section === session.mode);
+    let baseQuestions = bank.questions;
+    if (session.questionIds && session.questionIds.length > 0) {
+      const byId = new Map(bank.questions.map((q) => [q.id, q]));
+      baseQuestions = session.questionIds
+        .map((id) => byId.get(id))
+        .filter((q): q is NonNullable<typeof q> => Boolean(q));
+    } else if (session.mode !== "full" && session.mode !== "custom") {
+      baseQuestions = bank.questions.filter((q) => q.section === session.mode);
+    }
 
-    return byMode.filter((q) => {
+    return baseQuestions.filter((q) => {
       if (sectionFilter !== "all" && q.section !== sectionFilter) return false;
       if (onlyWrong && session.userAnswers[q.id] === q.correctAnswer) return false;
       return true;
     });
-  }, [bank.questions, onlyWrong, sectionFilter, session.mode, session.userAnswers]);
+  }, [bank.questions, onlyWrong, sectionFilter, session.mode, session.questionIds, session.userAnswers]);
 
   const toggleTranscript = (id: string) => {
     setOpenTranscripts((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -55,7 +60,7 @@ export function ReviewClient({ session, bank }: ReviewClientProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
@@ -74,7 +79,13 @@ export function ReviewClient({ session, bank }: ReviewClientProps) {
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
           <div>
             <div className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-              Hasil & Pembahasan ({session.mode === "full" ? "Full Simulation" : session.mode})
+              Hasil & Pembahasan (
+              {session.mode === "full"
+                ? "Full Simulation"
+                : session.mode === "custom"
+                  ? "Custom Simulation"
+                  : session.mode}
+              )
             </div>
             <h1 className="mt-1 text-2xl font-bold text-slate-900">Skor TOEFL ITP Anda</h1>
           </div>

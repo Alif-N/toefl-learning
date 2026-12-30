@@ -4,15 +4,16 @@ Platform latihan **TOEFL ITP** pribadi berbasis lokal (*local-first*) menggunaka
 
 ## Fitur Utama
 
-- **5 Paket Soal Lengkap (`Practice Test 01` – `05`):** Total **684 soal** (Listening Comprehension, Structure & Written Expression, dan Reading Comprehension + 24 teks bacaan) lengkap dengan kunci jawaban resmi dan **pembahasan Bahasa Indonesia**.
-- **2 Mode Latihan:**
-  - **Full Simulation:** Berurutan dari Listening (35 mnt) → Structure (25 mnt) → Reading (55 mnt) dengan kontrol audio terkunci seperti tes asli.
-  - **Practice per Section:** Latihan fokus untuk satu section saja.
+- **Bank Soal Lengkap (684 Soal):** Terdiri dari **244 Listening**, **200 Structure**, dan **240 Reading** (+ 24 teks bacaan) dari 5 paket soal (`PT01`–`PT05`), lengkap dengan kunci jawaban resmi dan **pembahasan Bahasa Indonesia**. Total soal yang tersedia per section tampil langsung di Dashboard.
+- **Customize Simulasi & Quick Start TOEFL Asli:**
+  - **Quick Button — Simulasi TOEFL ITP Asli (Komposisi Real):** 1 klik untuk langsung memulai komposisi resmi Listening 50 soal (35 mnt) → Structure 40 soal (25 mnt) → Reading 50 soal (55 mnt) dengan kontrol audio terkunci seperti tes asli.
+  - **Custom Simulasi:** Pilih section mana saja yang ingin dikerjakan, atur **jumlah soal** per section, serta atur **durasi waktu (menit)** per kategori secara bebas sebelum simulasi dimulai.
+- **Pengacakan Soal Cerdas (*Group-Aware Randomization*):** Setiap kali simulasi dimulai, soal diambil secara acak dari seluruh bank soal sehingga tiap sesi selalu berbeda, namun tetap menjaga urutan soal yang saling berhubungan (soal dalam 1 bacaan Reading tetap mengelompok & berurutan; audio panjang Listening Part B/C tetap utuh & urut sesuai Part A → B → C).
 - **Sistem Penilaian Resmi TOEFL ITP (310–677):** Konversi *raw score* ke *scaled score* (Listening 31–68, Structure 31–68, Reading 31–67) dan rumus skor akhir `((S1 + S2 + S3) * 10) / 3`.
-- **Dashboard Perkembangan Belajar:**
+- **Dashboard Perkembangan Belajar & Responsif Mobile:**
   - Target skor dinamis (310–677) yang tampil sebagai garis referensi pada grafik tren skor (`Recharts`).
-  - Ringkasan rata-rata skor & akurasi per section.
-  - Riwayat sesi latihan (buka kembali halaman **Review & Pembahasan**, hapus per sesi, atau hapus semua).
+  - Ringkasan total bank soal serta rata-rata skor & akurasi per section.
+  - Riwayat sesi latihan (tampilan tabel di desktop & kartu di mobile) dengan halaman **Review & Pembahasan** sesuai soal yang dikerjakan pada sesi tersebut.
   - **Export & Import JSON** untuk backup/restore data lokal.
 - **Generator Audio Lokal (Idempotent):** File `.mp3` tidak disertakan di repository agar ukuran repo tetap ringan. Pengguna dapat men-generate sendiri seluruh audio Listening dari transkrip JSON menggunakan `edge-tts` (gratis) atau `gemini-3.8-flash-tts` + normalisasi `ffmpeg`.
 
@@ -73,8 +74,8 @@ Buka **`http://localhost:3000`** di browser Anda.
 │   └── generate-audio.mjs       # Generator audio MP3 (Gemini TTS / edge-tts + FFmpeg)
 └── src/
     ├── app/                     # Next.js App Router (Dashboard, Exam, Review, API Routes)
-    ├── components/              # Komponen UI (AudioPlayer, Dashboard, Exam, Review)
-    └── lib/                     # Logika skor TOEFL ITP, storage JSON, & timer hook
+    ├── components/              # Komponen UI (AudioPlayer, Dashboard, Exam, Review, SimulationModal)
+    └── lib/                     # Logika skor TOEFL ITP, random selector, storage JSON, & timer hook
 ```
 
 ## Perintah Tersedia

@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, ChevronLeft, ChevronRight, Clock, Send } from "lucide-react";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { ErrorSentence } from "@/components/ErrorSentence";
+import { REAL_TOEFL_COUNTS } from "@/lib/questionSelector";
 import {
   SECTION_TIME_LIMITS_SECONDS,
   calculateTotalScore,
@@ -24,6 +25,7 @@ import type {
 interface ExamClientProps {
   bank: QuestionBank;
   mode: ExamMode;
+  timeLimits?: Partial<Record<SectionType, number>>;
 }
 
 const SECTION_ORDER: SectionType[] = ["listening", "structure", "reading"];
@@ -34,11 +36,28 @@ const SECTION_LABELS: Record<SectionType, string> = {
   reading: "Section 3: Reading Comprehension",
 };
 
-export function ExamClient({ bank, mode }: ExamClientProps) {
+export function ExamClient({ bank, mode, timeLimits }: ExamClientProps) {
   const router = useRouter();
-  const activeSections: SectionType[] = useMemo(
-    () => (mode === "full" ? SECTION_ORDER : [mode]),
-    [mode]
+  const activeSections: SectionType[] = useMemo(() => {
+    const present = SECTION_ORDER.filter((sec) =>
+      bank.questions.some((q) => q.section === sec)
+    );
+    return present.length > 0 ? present : SECTION_ORDER;
+  }, [bank.questions]);
+
+  const getSectionTimeLimit = useCallback(
+    (sec: SectionType) => {
+      const customSec = timeLimits?.[sec];
+      if (customSec && customSec > 0) return customSec;
+      const count = bank.questions.filter((q) => q.section === sec).length;
+      const standardCount = REAL_TOEFL_COUNTS[sec];
+      if (count <= 0) return SECTION_TIME_LIMITS_SECONDS[sec];
+      return Math.max(
+        60,
+        Math.round((count / standardCount) * SECTION_TIME_LIMITS_SECONDS[sec])
+      );
+    },
+    [bank.questions, timeLimits]
   );
 
   const [sectionIdx, setSectionIdx] = useState(0);
@@ -52,13 +71,16 @@ export function ExamClient({ bank, mode }: ExamClientProps) {
   const [questionIdx, setQuestionIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, OptionLetter>>({});
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const elapsedRef = useRef(0);
   const [showListeningIntro, setShowListeningIntro] = useState(currentSection === "listening");
 
   const currentQuestion: Question | undefined = sectionQuestions[questionIdx];
 
   const finishExam = useCallback(
     async (totalElapsed: number) => {
-      if (submitting) return;
+      if (submittingRef.current) return;
+      submittingRef.current = true;
       setSubmitting(true);
 
       const countSection = (sec: SectionType) => {
@@ -95,20 +117,25 @@ export function ExamClient({ bank, mode }: ExamClientProps) {
         totalScore: calculateTotalScore(scaledScores),
         durationSeconds: totalElapsed,
         userAnswers: answers,
+        questionIds: bank.questions.map((q) => q.id),
       };
 
       try {
-        await fetch("/api/history", {
+        const res = await fetch("/api/history", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(session),
         });
-        router.push(`/review/${session.id}`);
+        if (!res.ok) {
+          throw new Error("Gagal menyimpan hasil sesi");
+        }
+        router.replace(`/review/${session.id}`);
       } catch {
+        submittingRef.current = false;
         setSubmitting(false);
       }
     },
-    [answers, bank.questions, mode, router, submitting]
+    [answers, bank.questions, mode, router]
   );
 
   const handleSectionAdvance = useCallback(() => {
@@ -116,18 +143,22 @@ export function ExamClient({ bank, mode }: ExamClientProps) {
       const nextSection = activeSections[sectionIdx + 1];
       setSectionIdx((i) => i + 1);
       setQuestionIdx(0);
-      resetTimer(SECTION_TIME_LIMITS_SECONDS[nextSection]);
+      resetTimer(getSectionTimeLimit(nextSection));
     } else {
-      void finishExam(elapsedSeconds);
+      void finishExam(elapsedRef.current);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sectionIdx, activeSections, finishExam]);
+  }, [sectionIdx, activeSections, finishExam, getSectionTimeLimit]);
 
   const { remainingSeconds, elapsedSeconds, resetTimer } = useTimer({
-    initialSeconds: SECTION_TIME_LIMITS_SECONDS[currentSection],
+    initialSeconds: getSectionTimeLimit(currentSection),
     running: !submitting,
     onExpire: handleSectionAdvance,
   });
+
+  useEffect(() => {
+    elapsedRef.current = elapsedSeconds;
+  }, [elapsedSeconds]);
 
   const currentPassage = useMemo(() => {
     if (!currentQuestion?.passageId) return undefined;
@@ -184,13 +215,22 @@ export function ExamClient({ bank, mode }: ExamClientProps) {
         {/* Structure Error Recognition Sentence */}
         {currentQuestion.errorSentence && (
           <div className="mb-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <ErrorSentence sentence={currentQuestion.errorSentence} />
+            <ErrorSentence
+              sentence={currentQuestion.errorSentence}
+              selectedAnswer={answers[currentQuestion.id]}
+              onSelect={selectOption}
+            />
+            <p className="mt-2 text-xs text-slate-500">
+              Klik langsung pada kata bergaris bawah atau pilih A, B, C, D di bawah.
+            </p>
           </div>
         )}
 
         {/* Question Prompt */}
         <h2 className="mb-5 text-base font-semibold leading-relaxed text-slate-900 sm:text-lg">
-          {currentQuestion.question}
+          {currentQuestion.errorSentence
+            ? "Identify the incorrect underlined part (A, B, C, or D):"
+            : currentQuestion.question}
         </h2>
 
         {/* Options */}
@@ -224,12 +264,12 @@ export function ExamClient({ bank, mode }: ExamClientProps) {
       </div>
 
       {/* Navigation Footer */}
-      <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
+      <div className="mt-6 flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
         <button
           type="button"
           onClick={() => setQuestionIdx((i) => Math.max(0, i - 1))}
           disabled={questionIdx === 0}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:gap-1.5 sm:px-3.5 sm:text-sm"
         >
           <ChevronLeft className="h-4 w-4" />
           Sebelumnya
@@ -242,7 +282,7 @@ export function ExamClient({ bank, mode }: ExamClientProps) {
               isLastSection ? void finishExam(elapsedSeconds) : handleSectionAdvance()
             }
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50 sm:px-4 sm:text-sm"
           >
             {isLastSection ? (
               <>
@@ -276,7 +316,11 @@ export function ExamClient({ bank, mode }: ExamClientProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-sm">
         <div>
           <div className="text-xs font-medium uppercase tracking-wider text-indigo-600">
-            {mode === "full" ? "Full TOEFL ITP Simulation" : "Section Practice"}
+            {mode === "full"
+              ? "Full TOEFL ITP Simulation"
+              : mode === "custom"
+                ? "Custom Simulation"
+                : "Section Practice"}
           </div>
           <h1 className="text-base font-bold text-slate-900 sm:text-lg">
             {SECTION_LABELS[currentSection]}
@@ -342,7 +386,7 @@ export function ExamClient({ bank, mode }: ExamClientProps) {
       {/* Main Content: Split-screen for Reading, Single focused column for Listening/Structure */}
       {currentSection === "reading" && currentPassage ? (
         <div className="grid gap-5 lg:grid-cols-2">
-          <article className="max-h-[72vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <article className="max-h-[45vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:max-h-[72vh]">
             <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-amber-700">
               {currentPassage.topic}
             </div>

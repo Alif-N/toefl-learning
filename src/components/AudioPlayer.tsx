@@ -93,7 +93,7 @@ export function AudioPlayer({
         }}
       />
 
-      <div className="mb-2 flex items-center justify-between text-xs text-slate-600">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 text-xs text-slate-600">
         <div className="flex items-center gap-1.5 font-medium text-slate-700">
           <Volume2 className="h-4 w-4 text-indigo-600" />
           <span>{label}</span>

@@ -4,11 +4,13 @@ import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
+  Database,
   Download,
   FileText,
   Headphones,
   Play,
   Save,
+  SlidersHorizontal,
   Target,
   Trash2,
   Upload,
@@ -23,28 +25,25 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { SimulationModal } from "@/components/SimulationModal";
 import { formatDuration } from "@/lib/scoring";
-import type { SessionResult, UserSettings } from "@/lib/types";
+import type { SectionScoreMap, SectionType, SessionResult, UserSettings } from "@/lib/types";
 
 interface DashboardClientProps {
   initialHistory: SessionResult[];
   initialSettings: UserSettings;
-  testIds: string[];
-  countsByTest: Record<string, { listening: number; structure: number; reading: number }>;
+  totalBankCounts: SectionScoreMap;
 }
 
 export function DashboardClient({
   initialHistory,
   initialSettings,
-  testIds,
-  countsByTest,
+  totalBankCounts,
 }: DashboardClientProps) {
-  const [selectedTest, setSelectedTest] = useState<string>(testIds[0] ?? "PT01");
-  const questionCounts = countsByTest[selectedTest] ?? {
-    listening: 0,
-    structure: 0,
-    reading: 0,
-  };
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalInitialSection, setModalInitialSection] = useState<SectionType | "all">("all");
+  const totalAllQuestions =
+    totalBankCounts.listening + totalBankCounts.structure + totalBankCounts.reading;
   const [history, setHistory] = useState<SessionResult[]>(initialHistory);
   const [targetScore, setTargetScore] = useState<number>(initialSettings.targetScore);
   const [targetInput, setTargetInput] = useState<string>(String(initialSettings.targetScore));
@@ -67,7 +66,12 @@ export function DashboardClient({
 
   const sectionStats = useMemo(() => {
     const calc = (sec: "listening" | "structure" | "reading") => {
-      const relevant = history.filter((h) => h.mode === "full" || h.mode === sec);
+      const relevant = history.filter(
+        (h) =>
+          h.mode === "full" ||
+          h.mode === sec ||
+          (h.mode === "custom" && (h.totalQuestions[sec] || 0) > 0)
+      );
       if (relevant.length === 0) return { avgScaled: 0, accuracy: 0, sessions: 0 };
       const avgScaled = Math.round(
         relevant.reduce((acc, h) => acc + h.scaledScores[sec], 0) / relevant.length
@@ -171,7 +175,7 @@ export function DashboardClient({
     <div className="space-y-6">
       {/* Top Hero + Target Score */}
       <section className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:col-span-2">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Dashboard Latihan TOEFL ITP
           </h1>
@@ -179,77 +183,105 @@ export function DashboardClient({
             Simulasi lokal berbasis JSON & audio MP3. Pantau progres skor menuju target Anda.
           </p>
 
-          {testIds.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-slate-600">Pilih Paket Soal:</span>
-              {testIds.map((tid) => (
-                <button
-                  key={tid}
-                  type="button"
-                  onClick={() => setSelectedTest(tid)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                    selectedTest === tid
-                      ? "bg-indigo-600 text-white shadow-sm"
-                      : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                  }`}
-                >
-                  {tid.replace("PT0", "Practice Test 0")}
-                </button>
-              ))}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <Database className="h-4 w-4 text-indigo-600" />
+              <span>Total Bank Soal Dimiliki:</span>
+              <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-indigo-700">
+                {totalAllQuestions} soal
+              </span>
             </div>
-          )}
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+              <span>
+                Listening: <strong className="text-slate-900">{totalBankCounts.listening}</strong>
+              </span>
+              <span>
+                Structure: <strong className="text-slate-900">{totalBankCounts.structure}</strong>
+              </span>
+              <span>
+                Reading: <strong className="text-slate-900">{totalBankCounts.reading}</strong>
+              </span>
+            </div>
+          </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Link
-              href={`/exam?mode=full&test=${selectedTest}`}
-              className="flex flex-col justify-between rounded-xl bg-indigo-600 p-4 text-white shadow-sm transition hover:bg-indigo-700"
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+            <button
+              type="button"
+              onClick={() => {
+                setModalInitialSection("all");
+                setModalOpen(true);
+              }}
+              className="flex flex-col justify-between rounded-xl bg-indigo-600 p-4 text-left text-white shadow-sm transition hover:bg-indigo-700"
             >
-              <Play className="h-5 w-5" />
-              <div className="mt-3">
-                <div className="text-sm font-semibold">Full Simulation</div>
-                <div className="text-xs text-indigo-100">
-                  {questionCounts.listening + questionCounts.structure + questionCounts.reading} soal
-                </div>
+              <div className="flex items-center justify-between">
+                <Play className="h-5 w-5" />
+                <SlidersHorizontal className="h-4 w-4 text-indigo-200" />
               </div>
-            </Link>
+              <div className="mt-3">
+                <div className="text-sm font-semibold">Mulai Simulasi</div>
+                <div className="text-xs text-indigo-100">Custom / TOEFL Asli</div>
+              </div>
+            </button>
 
-            <Link
-              href={`/exam?mode=listening&test=${selectedTest}`}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 text-slate-900 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+            <button
+              type="button"
+              onClick={() => {
+                setModalInitialSection("listening");
+                setModalOpen(true);
+              }}
+              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-slate-900 transition hover:border-indigo-300 hover:bg-indigo-50/40"
             >
               <Headphones className="h-5 w-5 text-indigo-600" />
               <div className="mt-3">
                 <div className="text-sm font-semibold">Listening</div>
-                <div className="text-xs text-slate-500">{questionCounts.listening} soal</div>
+                <div className="text-xs text-slate-500">{totalBankCounts.listening} soal tersedia</div>
               </div>
-            </Link>
+            </button>
 
-            <Link
-              href={`/exam?mode=structure&test=${selectedTest}`}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 text-slate-900 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+            <button
+              type="button"
+              onClick={() => {
+                setModalInitialSection("structure");
+                setModalOpen(true);
+              }}
+              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-slate-900 transition hover:border-indigo-300 hover:bg-indigo-50/40"
             >
               <FileText className="h-5 w-5 text-emerald-600" />
               <div className="mt-3">
                 <div className="text-sm font-semibold">Structure</div>
-                <div className="text-xs text-slate-500">{questionCounts.structure} soal</div>
+                <div className="text-xs text-slate-500">{totalBankCounts.structure} soal tersedia</div>
               </div>
-            </Link>
+            </button>
 
-            <Link
-              href={`/exam?mode=reading&test=${selectedTest}`}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 text-slate-900 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+            <button
+              type="button"
+              onClick={() => {
+                setModalInitialSection("reading");
+                setModalOpen(true);
+              }}
+              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-slate-900 transition hover:border-indigo-300 hover:bg-indigo-50/40"
             >
               <BookOpen className="h-5 w-5 text-amber-600" />
               <div className="mt-3">
                 <div className="text-sm font-semibold">Reading</div>
-                <div className="text-xs text-slate-500">{questionCounts.reading} soal</div>
+                <div className="text-xs text-slate-500">{totalBankCounts.reading} soal tersedia</div>
               </div>
-            </Link>
+            </button>
           </div>
+
+          {modalOpen && (
+            <SimulationModal
+              key={modalInitialSection}
+              open={modalOpen}
+              onClose={() => setModalOpen(false)}
+              totalBankCounts={totalBankCounts}
+              initialSection={modalInitialSection}
+            />
+          )}
         </div>
 
         {/* Target Score & Backup */}
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
@@ -360,7 +392,7 @@ export function DashboardClient({
       </section>
 
       {/* Score Trend Line Chart */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">Tren Skor TOEFL ITP</h2>
@@ -370,7 +402,7 @@ export function DashboardClient({
           </div>
         </div>
 
-        <div className="h-72 w-full">
+        <div className="h-56 w-full sm:h-72">
           {chartData.length === 0 ? (
             <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-200 text-sm text-slate-500">
               Belum ada riwayat sesi. Mulai simulasi pertama Anda!
@@ -415,7 +447,7 @@ export function DashboardClient({
       </section>
 
       {/* Session History Table */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-slate-900">Riwayat Sesi Latihan</h2>
           {history.length > 0 && (
@@ -429,81 +461,168 @@ export function DashboardClient({
             </button>
           )}
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th className="pb-3 pr-4">Tanggal</th>
-                <th className="pb-3 pr-4">Mode</th>
-                <th className="pb-3 pr-4">Listening</th>
-                <th className="pb-3 pr-4">Structure</th>
-                <th className="pb-3 pr-4">Reading</th>
-                <th className="pb-3 pr-4">Skor Total</th>
-                <th className="pb-3 pr-4">Durasi</th>
-                <th className="pb-3 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+
+        {history.length === 0 ? (
+          <p className="py-6 text-center text-sm text-slate-500">
+            Belum ada riwayat sesi latihan.
+          </p>
+        ) : (
+          <>
+            {/* Mobile Card List */}
+            <div className="space-y-3 sm:hidden">
               {[...history].reverse().map((item) => (
-                <tr key={item.id} className="hover:bg-slate-50/70">
-                  <td className="py-3 pr-4 text-slate-700">
-                    {new Date(item.date).toLocaleString("id-ID", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </td>
-                  <td className="py-3 pr-4">
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium capitalize text-slate-700">
-                      {item.mode === "full" ? "Full Simulation" : item.mode}
-                    </span>
-                  </td>
-                  <td className="py-3 pr-4 font-medium text-slate-800">
-                    {item.scaledScores.listening}
-                  </td>
-                  <td className="py-3 pr-4 font-medium text-slate-800">
-                    {item.scaledScores.structure}
-                  </td>
-                  <td className="py-3 pr-4 font-medium text-slate-800">
-                    {item.scaledScores.reading}
-                  </td>
-                  <td className="py-3 pr-4">
-                    <span
-                      className={`font-bold ${
-                        item.totalScore >= targetScore ? "text-emerald-600" : "text-indigo-600"
-                      }`}
-                    >
-                      {item.totalScore}
-                    </span>
-                  </td>
-                  <td className="py-3 pr-4 text-slate-600">
-                    {formatDuration(item.durationSeconds)}
-                  </td>
-                  <td className="py-3 text-right">
-                    <div className="inline-flex items-center gap-2">
-                      <Link
-                        href={`/review/${item.id}`}
-                        className="inline-flex items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-indigo-50"
-                      >
-                        Review & Pembahasan
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteSession(item.id)}
-                        title="Hapus sesi ini"
-                        className="inline-flex items-center rounded-lg border border-slate-200 p-1.5 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                <div
+                  key={item.id}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">
+                        {new Date(item.date).toLocaleString("id-ID", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </div>
+                      <span className="mt-1 inline-block rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium capitalize text-slate-700 ring-1 ring-slate-200">
+                        {item.mode === "full" ? "Full Simulation" : item.mode}
+                      </span>
                     </div>
-                  </td>
-                </tr>
+                    <div className="text-right">
+                      <div
+                        className={`text-xl font-extrabold leading-none ${
+                          item.totalScore >= targetScore ? "text-emerald-600" : "text-indigo-600"
+                        }`}
+                      >
+                        {item.totalScore}
+                      </div>
+                      <div className="mt-1 text-[11px] text-slate-500">
+                        {formatDuration(item.durationSeconds)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-white p-2 text-center text-xs ring-1 ring-slate-200/80">
+                    <div>
+                      <div className="text-[10px] text-slate-400">Listening</div>
+                      <div className="font-semibold text-slate-800">
+                        {item.scaledScores.listening}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-400">Structure</div>
+                      <div className="font-semibold text-slate-800">
+                        {item.scaledScores.structure}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-400">Reading</div>
+                      <div className="font-semibold text-slate-800">
+                        {item.scaledScores.reading}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex items-center gap-2">
+                    <Link
+                      href={`/review/${item.id}`}
+                      className="flex-1 rounded-lg border border-indigo-200 bg-white py-1.5 text-center text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50"
+                    >
+                      Review & Pembahasan
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteSession(item.id)}
+                      title="Hapus sesi ini"
+                      className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <th className="whitespace-nowrap pb-3 pr-4">Tanggal</th>
+                    <th className="whitespace-nowrap pb-3 pr-4">Mode</th>
+                    <th className="whitespace-nowrap pb-3 pr-4">Listening</th>
+                    <th className="whitespace-nowrap pb-3 pr-4">Structure</th>
+                    <th className="whitespace-nowrap pb-3 pr-4">Reading</th>
+                    <th className="whitespace-nowrap pb-3 pr-4">Skor Total</th>
+                    <th className="whitespace-nowrap pb-3 pr-4">Durasi</th>
+                    <th className="whitespace-nowrap pb-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {[...history].reverse().map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50/70">
+                      <td className="whitespace-nowrap py-3 pr-4 text-slate-700">
+                        {new Date(item.date).toLocaleString("id-ID", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </td>
+                      <td className="whitespace-nowrap py-3 pr-4">
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium capitalize text-slate-700">
+                          {item.mode === "full" ? "Full Simulation" : item.mode}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 font-medium text-slate-800">
+                        {item.scaledScores.listening}
+                      </td>
+                      <td className="py-3 pr-4 font-medium text-slate-800">
+                        {item.scaledScores.structure}
+                      </td>
+                      <td className="py-3 pr-4 font-medium text-slate-800">
+                        {item.scaledScores.reading}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <span
+                          className={`font-bold ${
+                            item.totalScore >= targetScore ? "text-emerald-600" : "text-indigo-600"
+                          }`}
+                        >
+                          {item.totalScore}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap py-3 pr-4 text-slate-600">
+                        {formatDuration(item.durationSeconds)}
+                      </td>
+                      <td className="whitespace-nowrap py-3 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <Link
+                            href={`/review/${item.id}`}
+                            className="inline-flex items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-indigo-50"
+                          >
+                            Review & Pembahasan
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSession(item.id)}
+                            title="Hapus sesi ini"
+                            className="inline-flex items-center rounded-lg border border-slate-200 p-1.5 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </section>
     </div>
   );

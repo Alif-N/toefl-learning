@@ -1,6 +1,6 @@
 export type SectionType = "listening" | "structure" | "reading";
 
-export type ExamMode = "full" | SectionType;
+export type ExamMode = "full" | "custom" | SectionType;
 
 export type OptionLetter = "A" | "B" | "C" | "D";
 
@@ -54,6 +54,7 @@ export interface SessionResult {
   totalScore: number;
   durationSeconds: number;
   userAnswers: Record<string, OptionLetter>;
+  questionIds?: string[];
 }
 
 export interface UserSettings {

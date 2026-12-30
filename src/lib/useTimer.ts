@@ -12,36 +12,41 @@ export function useTimer({ initialSeconds, running, onExpire }: UseTimerOptions)
   const [remainingSeconds, setRemainingSeconds] = useState(initialSeconds);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const onExpireRef = useRef(onExpire);
+  const expiredFiredRef = useRef(false);
 
   useEffect(() => {
     onExpireRef.current = onExpire;
   }, [onExpire]);
 
   useEffect(() => {
+    expiredFiredRef.current = false;
     setRemainingSeconds(initialSeconds);
   }, [initialSeconds]);
 
   useEffect(() => {
-    if (!running) return;
+    if (!running || remainingSeconds <= 0) return;
 
     const interval = window.setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
-      setRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(interval);
-          onExpireRef.current?.();
-          return 0;
-        }
-        return prev - 1;
-      });
+      setRemainingSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [running]);
+  }, [running, remainingSeconds <= 0]);
+
+  useEffect(() => {
+    if (running && remainingSeconds === 0 && !expiredFiredRef.current) {
+      expiredFiredRef.current = true;
+      onExpireRef.current?.();
+    }
+  }, [running, remainingSeconds]);
 
   return {
     remainingSeconds,
     elapsedSeconds,
-    resetTimer: (newSeconds: number) => setRemainingSeconds(newSeconds),
+    resetTimer: (newSeconds: number) => {
+      expiredFiredRef.current = false;
+      setRemainingSeconds(newSeconds);
+    },
   };
 }
